@@ -1,0 +1,4 @@
+-- Apply once to the existing V4 development database. No table or record changes.
+create or replace function public.z4_publish_guard() returns trigger language plpgsql set search_path='' as $$begin
+ if new.status='published' then
+ if new.cost is null or new.supplier_url !~* '^https://([A-Za-z0-9-]+\.)*aliexpress\.(com|us)(/|$|[?#])' or not exists(select 1 from public.listings l where l.owner=new.owner and l.product_id=new.id and l.etsy_url ~ '^https://([A-Za-z0-9-]+\.)*etsy\.com/([^/]+/)*listing/[0-9]+(/|$|[?])' and l.etsy_listing_id is not null and l.actual_price>0 and length(btrim(l.title))>0) or not exists(select 1 from public.variants v where v.owner=new.owner and v.product_id=new.id and not v.retired) then raise exception 'Publication requires supplier URL and cost, Etsy title, URL and price, and an active SKU';end if;end if;return new;end;$$;

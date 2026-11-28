@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123B3D">
+  <meta name="description" content="Remove location, device and other hidden details from photos before you share them. Runs entirely in your browser; nothing is uploaded.">
+  <title>Photo Cleaner · ZAPYRA</title>
+  
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="zapyra.css">
+  <style>
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.page-head .trust{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:14px;font-weight:600}
+.page-head .trust svg{flex:none;width:16px;height:16px;color:var(--ok)}
+
+.btn-primary{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
+.btn-primary:hover:not(:disabled){border-color:var(--brand-2);background:var(--brand-2)}
+.btn-large{min-height:52px;padding:12px 26px;border-radius:12px;font-size:16px}
+.btn-small{min-height:36px;padding:6px 14px;font-size:13.5px}
+.link-btn{padding:4px 2px;border:0;background:none;color:var(--accent-text);font-size:15px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+.link-btn:disabled{color:var(--muted);cursor:not-allowed}
+
+.dropzone{display:grid;justify-items:center;gap:12px;padding:44px 24px 36px;border:2px dashed var(--field);border-radius:var(--r);background:var(--surface);text-align:center;cursor:pointer;transition:border-color .15s}
+.dropzone:hover{border-color:var(--accent)}
+.drop-art{width:64px;height:64px;color:var(--heading)}
+.drop-art .front{fill:var(--surface)}
+.drop-hint{margin:0;color:var(--muted);font-size:15px}
+.drop-limits{margin:0;color:var(--muted);font-size:13px}
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;color:var(--muted);font-size:14px}
+
+.chip{position:relative;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.4}
+.chip.high{background:var(--danger-soft);color:var(--danger)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.info{background:var(--info-soft);color:var(--info)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.muted,.chip.removed{background:var(--soft);color:var(--muted)}
+.chip.removed::after{content:"";position:absolute;top:50%;right:8px;left:8px;height:1.5px;background:currentColor;transform-origin:left;animation:strike .45s ease-out both;animation-delay:calc(var(--i,0) * 90ms)}
+@keyframes strike{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+.notice{margin:16px 0 0;padding:10px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:14px}
+
+.results-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 14px}
+.results-head h2{margin:0 auto 0 0;color:var(--heading);font-size:22px;letter-spacing:-.02em}
+.photo-list{margin:0;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);list-style:none}
+.photo{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:start;gap:16px;padding:16px 18px}
+.photo+.photo{border-top:1px solid var(--line)}
+.thumb-wrap{position:relative;width:72px;height:72px}
+.thumb{display:block;width:72px;height:72px;border-radius:12px;background:var(--soft);object-fit:cover}
+.badge{position:absolute;right:-6px;bottom:-6px;display:none;place-items:center;width:26px;height:26px;border:3px solid var(--surface);border-radius:50%;background:var(--ok-fill);color:#fff}
+.badge svg{width:13px;height:13px}
+.photo[data-clean] .badge{display:grid;animation:pop .3s ease-out both}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+.photo-name{margin:0;overflow:hidden;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.photo-note{margin:8px 0 0;color:var(--muted);font-size:14px}
+.photo-note.ok{color:var(--ok)}
+.photo-note.warn{color:var(--warn)}
+.photo-note.error{color:var(--danger)}
+.photo-details{margin-top:4px;font-size:14px}
+.photo-details summary{display:inline-block;color:var(--muted);text-decoration:underline;text-decoration-color:var(--field);text-underline-offset:3px;list-style:none;cursor:pointer}
+.photo-details summary::-webkit-details-marker{display:none}
+.photo-details dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.photo-details dt{color:var(--muted)}
+.photo-details dd{margin:0;overflow-wrap:anywhere}
+.photo-actions{display:flex;align-items:center;gap:4px}
+.icon-btn{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.icon-btn:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.icon-btn svg{width:18px;height:18px}
+
+.bar{position:sticky;bottom:16px;z-index:10;margin-top:18px}
+.bar-inner{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:0 12px 32px rgba(18,59,61,.16)}
+.bar-status{flex:1;min-width:0}
+.bar-text{margin:0;font-weight:600}
+.meter{height:6px;margin-top:8px;overflow:hidden;border-radius:99px;background:var(--soft)}
+.meter span{display:block;width:0;height:100%;background:var(--accent);transition:width .2s}
+.bar .link-btn{margin-top:2px;font-size:14px}
+
+.aside{margin-top:56px;padding-top:28px;border-top:1px solid var(--line)}
+.aside h2{margin:0 0 8px;color:var(--heading);font-size:19px;letter-spacing:-.02em}
+.aside>p{max-width:62ch;margin:0 0 18px;color:var(--muted)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:0;padding:0;list-style:none}
+.tools a{font-weight:650}
+.tools p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.aside .footer{margin:24px 0 0;color:var(--muted);font-size:13px}
+
+dialog{width:min(calc(100% - 32px),520px);max-height:calc(100dvh - 32px)}
+.dialog-body{padding:26px}
+dialog h2{margin:0 0 10px;color:var(--heading);font-size:21px;letter-spacing:-.02em}
+dialog p{margin:0 0 12px;color:var(--muted)}
+.dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:22px}
+fieldset{margin:0 0 20px;padding:0;border:0}
+legend{margin-bottom:10px;padding:0;color:var(--heading);font-weight:650}
+.choice{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.choice+.choice{margin-top:8px}
+.choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
+.choice strong{font-weight:650}
+.choice span{grid-column:2;color:var(--muted);font-size:14px}
+.quality{margin:12px 0 0;padding:0 4px}
+.quality-line{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.quality input{width:100%;accent-color:var(--accent)}
+
+.drop-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent);pointer-events:none}
+.drop-overlay div{padding:28px 44px;border:2px dashed var(--accent);border-radius:24px;background:var(--surface);color:var(--heading);font-size:21px;font-weight:700}
+
+body.has-files .start{display:none}
+
+@media (max-width:600px){
+  .dropzone{padding:32px 18px 28px}
+  .photo{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:14px}
+  .thumb-wrap,.thumb{width:56px;height:56px}
+  .photo-actions{grid-column:2}
+  .photo-details dl{grid-template-columns:1fr}
+  .bar{bottom:10px}
+  .bar-inner{flex-wrap:wrap;padding:14px}
+  .bar-status{flex-basis:100%}
+  #primaryButton{flex:1}
+  .tools{grid-template-columns:1fr}
+}
+  </style>
+<style>body:has(.wrap) #projectBar[hidden]{display:none!important}html.embed header,html.embed nav{display:none!important}</style><script>if(window.parent!==window)document.documentElement.classList.add("embed");</script><style>html.workflow-mode .page-head{display:none}html.workflow-mode main.wrap{padding-top:12px}html.workflow-mode .dropzone{padding:20px 12px}html.workflow-mode .aside{margin-top:20px}</style></head>
+<body>
+  <noscript><p style="padding:16px">This tool needs JavaScript. It runs entirely in your browser and uploads nothing.</p></noscript>
+
+  <header class="app-top"><div class="wrap">
+    <a class="brand" href="./" aria-label="ZAPYRA Listing Studio home">
+      <span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M7 8h18L7 24h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="8" r="2.7" fill="#F27F62"/></svg></span>
+      <span class="brand-name">ZAPYRA<small>Listing Studio</small></span>
+    </a>
+    <nav class="nav" aria-label="Tools">
+      <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Home</a>
+      <a href="prompts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Prompts</a>
+      <a href="pricing.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Pricing</a>
+      <a href="cleaner.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m6 17 4.5-5 3.5 3.5 2.5-2.5 3 3.5"/><circle cx="16" cy="9.5" r="1.5"/></svg>Photos</a>
+    </nav>
+  </div></header>
+
+  <main class="wrap"><section id="projectBar" class="card" hidden style="margin-top:16px;padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="projectName" style="flex:1"></strong><a class="btn" id="backProject">Back to project</a><button class="btn btn-primary" id="saveProject" type="button" disabled>Save final images &amp; return</button><span id="projectStatus" role="status" style="width:100%;font-size:12px"></span></section>
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Photo Cleaner</div>
+        <h1>Remove hidden details from photos</h1>
+        <p>Photos can quietly carry where they were taken, which phone took them and when. This removes all of that without lowering the quality.</p>
+      </div>
+      <p class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Runs on your device. Nothing is uploaded.</p>
+    </div>
+
+    <section class="start" aria-label="Add photos">
+      <div class="dropzone" id="dropZone">
+        <svg class="drop-art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="9" width="40" height="32" rx="6" opacity=".4"/><rect class="front" x="8" y="18" width="40" height="32" rx="6"/><path d="m14 44 9-10 7 7 5-5 7 8"/><circle cx="37" cy="27" r="3"/></svg>
+        <button id="chooseButton" class="btn btn-primary btn-large" type="button">Choose photos</button>
+        <p class="drop-hint">or drop them anywhere on this page. You can also paste a screenshot.</p>
+        <p class="drop-limits">JPG, PNG and WebP, up to 50 MB each</p>
+      </div>
+      <div class="examples"><span>Things it removes:</span><span class="chip high">Location</span><span class="chip warn">Phone or camera</span><span class="chip warn">Date and time</span><span class="chip warn">Editing history</span></div>
+      <input id="fileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple tabindex="-1" aria-hidden="true">
+    </section>
+
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="results" aria-labelledby="resultsTitle" hidden>
+      <div class="results-head">
+        <h2 id="resultsTitle">Your photos</h2>
+        <button id="addMoreButton" class="btn btn-small" type="button">Add more</button>
+        <button id="clearButton" class="link-btn" type="button">Remove all</button>
+      </div>
+      <ul id="fileList" class="photo-list"></ul>
+
+      <div class="bar">
+        <div class="bar-inner">
+          <div class="bar-status">
+            <p id="barText" class="bar-text"></p>
+            <div id="meter" class="meter" hidden><span id="meterFill"></span></div>
+            <button id="separateButton" class="link-btn" type="button" hidden>or download them one by one</button>
+          </div>
+          <button id="optionsButton" class="btn" type="button" aria-haspopup="dialog">Options</button>
+          <button id="primaryButton" class="btn btn-primary btn-large" type="button">Clean photos</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="aside" aria-labelledby="aiTitle">
+      <h2 id="aiTitle">Wondering if an image was made with AI?</h2>
+      <p>Cleaning removes file details. It does not remove invisible watermarks like SynthID or change anything you can see in the picture. To check an image, upload the original to one of these free tools.</p>
+      <ul class="tools">
+        <li><a href="https://synthid.com/" target="_blank" rel="noopener noreferrer">SynthID Detector</a><p>Finds AI watermarks from Google and its partners. It is not a general AI detector.</p></li>
+        <li><a href="https://contentcredentials.org/verify" target="_blank" rel="noopener noreferrer">Content Credentials Verify</a><p>Shows how a photo was created and edited, if it carries that record.</p></li>
+      </ul>
+      <p class="footer">These are outside websites, and nothing is sent to them from here. Your original files are never changed. Cleaned copies exist only in this tab until you download them.</p>
+    </section>
+  </main>
+
+  <footer class="wrap app-foot">ZAPYRA Listing Studio · This page cannot connect to the internet, so your photos never leave your device.</footer>
+
+  <dialog id="optionsDialog" aria-labelledby="optionsTitle">
+    <div class="dialog-body">
+      <h2 id="optionsTitle">Options</h2>
+      <fieldset>
+        <legend>Save as</legend>
+        <label class="choice"><input type="radio" name="format" value="original" checked><strong>Same format as the original</strong><span>Recommended. Removes details without touching image quality.</span></label>
+        <label class="choice"><input type="radio" name="format" value="image/jpeg"><strong>JPG</strong><span>Smaller files. Transparent areas turn white.</span></label>
+        <label class="choice"><input type="radio" name="format" value="image/png"><strong>PNG</strong><span>No quality loss, but photos become much larger.</span></label>
+        <label class="choice"><input type="radio" name="format" value="image/webp"><strong>WebP</strong><span>Small files. Some browsers can't create these.</span></label>
+        <div id="qualityField" class="quality" hidden>
+          <div class="quality-line"><label for="qualityRange">Quality</label><span id="qualityValue">92%</span></div>
+          <input id="qualityRange" type="range" min="50" max="100" value="92">
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>File names and color</legend>
+        <label class="choice"><input id="genericNames" type="checkbox"><strong>Rename files</strong><span>Saves as photo-001.jpg so the file name doesn't give anything away.</span></label>
+        <label class="choice"><input id="keepIcc" type="checkbox" checked><strong>Keep color profile</strong><span>Keeps colors accurate. Turn off for maximum privacy.</span></label>
+      </fieldset>
+      <div class="dialog-actions"><button id="optionsDone" class="btn btn-primary" type="button">Done</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="dialog-body">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <p id="confirmText2" hidden></p>
+      <div class="dialog-actions"><button id="confirmCancel" class="btn" type="button">Cancel</button><button id="confirmGo" class="btn btn-primary" type="button">Clean anyway</button></div>
+    </div>
+  </dialog>
+
+  <div id="dropOverlay" class="drop-overlay" hidden><div>Drop to add photos</div></div>
+  <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+
+  
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const items = [];
+const workflowMode = new URLSearchParams(location.search).get('workflow') === '1';
+if(workflowMode) document.documentElement.classList.add('workflow-mode');
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const LIMIT = { files: 100, fileBytes: 50 * 1024 * 1024, zipBytes: 200 * 1024 * 1024, side: 16384, pixels: IS_IOS ? 16777216 : 40000000 };
+const FALLBACK_QUALITY = 0.92;
+const MIME = { JPEG: 'image/jpeg', PNG: 'image/png', WebP: 'image/webp' };
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const PNG_KEEP = new Set(['tRNS', 'cHRM', 'gAMA', 'sRGB', 'sBIT', 'cICP', 'mDCv', 'cLLi', 'pHYs', 'bKGD', 'acTL', 'fcTL', 'fdAT']);
+const PNG_TECHNICAL = new Set([...PNG_KEEP, 'iCCP', 'hIST', 'sPLT']);
+const WEBP_IMAGE = new Set(['VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF']);
+const CATS = {
+  location: { label: 'Location', tone: 'high' },
+  camera: { label: 'Phone or camera', tone: 'warn' },
+  date: { label: 'Date and time', tone: 'warn' },
+  editing: { label: 'Editing history', tone: 'warn' },
+  notes: { label: 'Captions and notes', tone: 'warn' },
+  extras: { label: 'Extra images or video', tone: 'warn' },
+  credentials: { label: 'Content Credentials', tone: 'info' },
+  other: { label: 'Other hidden data', tone: 'warn' }
+};
+const CAT_ORDER = Object.keys(CATS);
+const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const PAD = new Uint8Array(1);
+const latin1 = new TextDecoder('latin1');
+
+let busy = false, busyText = '', busyDone = 0, busyTotal = 0;
+let pendingItems = [];
+let scanQueue = Promise.resolve();
+let thumbQueue = Promise.resolve();
+
+const ascii = (b, s, e) => latin1.decode(b.subarray(s, Math.min(e, b.length)));
+const viewOf = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+/* ================= Reading ================= */
+
+function readTiff(bytes, start, end) {
+  try {
+    if (ascii(bytes, start, start + 6) === 'Exif\0\0') start += 6;
+    const length = Math.max(0, Math.min(end, bytes.length) - start);
+    const v = new DataView(bytes.buffer, bytes.byteOffset + start, length);
+    const le = v.getUint16(0) === 0x4949;
+    if (!le && v.getUint16(0) !== 0x4d4d) return null;
+    if (v.getUint16(2, le) !== 42) return null;
+    const ifd = v.getUint32(4, le);
+    const count = v.getUint16(ifd, le);
+    const tags = new Map();
+    for (let i = 0; i < count; i++) { const e = ifd + 2 + i * 12; tags.set(v.getUint16(e, le), e); }
+    let orientation = 1;
+    if (tags.has(0x0112)) { const o = v.getUint16(tags.get(0x0112) + 8, le); if (o >= 1 && o <= 8) orientation = o; }
+    let gps = false;
+    if (tags.has(0x8825)) {
+      try {
+        const g = v.getUint32(tags.get(0x8825) + 8, le);
+        const n = v.getUint16(g, le);
+        for (let i = 0; i < n; i++) { const t = v.getUint16(g + 2 + i * 12, le); if (t === 0x0002 || t === 0x0004) gps = true; }
+      } catch { gps = true; }
+    }
+    const nextAt = ifd + 2 + count * 12;
+    const nextIfd = nextAt + 4 <= length ? v.getUint32(nextAt, le) : 0;
+    return {
+      orientation,
+      minimal: count === 1 && tags.has(0x0112) && nextIfd === 0,
+      gps,
+      camera: tags.has(0x010F) || tags.has(0x0110) || tags.has(0x8769),
+      date: tags.has(0x0132) || tags.has(0x8769),
+      editing: tags.has(0x0131)
+    };
+  } catch { return null; }
+}
+
+function inspectImage(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const r = { type: '', markers: [], cats: new Set(), c2pa: [], c2paPossible: [], animated: false, orientation: 1 };
+  const add = (label, cat) => {
+    if (!r.markers.some((m) => m.label === label)) r.markers.push({ label, sensitive: !!cat });
+    if (cat) r.cats.add(cat);
+  };
+  const exif = (start, end) => {
+    const t = readTiff(bytes, start, end);
+    if (!t) return add('EXIF', 'other');
+    r.orientation = t.orientation;
+    if (t.minimal) return add('Rotation setting', null);
+    const found = [];
+    if (t.gps) { r.cats.add('location'); found.push('GPS location'); }
+    if (t.camera) { r.cats.add('camera'); found.push('device and camera settings'); }
+    if (t.date) { r.cats.add('date'); found.push('dates'); }
+    if (t.editing) { r.cats.add('editing'); found.push('software'); }
+    if (!found.length) r.cats.add('other');
+    r.markers.push({ label: 'EXIF' + (found.length ? ' with ' + found.join(', ') : ''), sensitive: true });
+  };
+  const credential = (label, possible) => { (possible ? r.c2paPossible : r.c2pa).push(label); r.cats.add('credentials'); };
+
+  if (bytes.length >= 8 && bytes[0] === 0x89 && ascii(bytes, 1, 4) === 'PNG' && bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10) {
+    r.type = 'PNG';
+    let off = 8, sawEnd = false;
+    while (off + 12 <= bytes.length) {
+      const len = view.getUint32(off);
+      const type = ascii(bytes, off + 4, off + 8);
+      if (len > bytes.length - off - 12) throw new Error('This PNG file is damaged.');
+      const data = off + 8;
+      if (type === 'eXIf') exif(data, data + len);
+      else if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') add('Text notes', 'notes');
+      else if (type === 'tIME') add('Saved-on timestamp', 'date');
+      else if (type === 'iCCP') add('Color profile', null);
+      else if (type === 'caBX') credential('C2PA record (PNG)');
+      else if (type === 'acTL') r.animated = true;
+      else if ((bytes[off + 4] & 0x20) && !PNG_TECHNICAL.has(type)) add('Other data (' + type.trim() + ')', 'other');
+      off = data + len + 4;
+      if (type === 'IEND') { sawEnd = true; break; }
+    }
+    if (!sawEnd) throw new Error('This PNG file is incomplete.');
+  } else if (bytes.length >= 4 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+    r.type = 'JPEG';
+    let off = 2;
+    while (off < bytes.length) {
+      if (bytes[off] !== 0xFF) throw new Error('This JPG file has an unusual structure.');
+      while (off < bytes.length && bytes[off] === 0xFF) off++;
+      if (off >= bytes.length) break;
+      const marker = bytes[off++];
+      if (marker === 0xDA || marker === 0xD9) break;
+      if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) continue;
+      if (off + 2 > bytes.length) throw new Error('This JPG file is incomplete.');
+      const len = view.getUint16(off);
+      if (len < 2 || len > bytes.length - off) throw new Error('This JPG file is damaged.');
+      const p = off + 2, end = off + len;
+      const head = ascii(bytes, p, Math.min(end, p + 64));
+      if (marker === 0xE1) {
+        if (head.startsWith('Exif')) exif(p, end);
+        else if (head.includes('ns.adobe.com/xap') || head.includes('ns.adobe.com/xmp')) add('XMP', 'editing');
+        else add('APP1 data', 'other');
+      } else if (marker === 0xE2) {
+        if (head.startsWith('ICC_PROFILE')) add('Color profile', null);
+        else if (head.startsWith('MPF')) add('Extra images (MPF)', 'extras');
+        else add('APP2 data', 'other');
+      } else if (marker === 0xEB) {
+        if (ascii(bytes, p, Math.min(end, p + 512)).toLowerCase().includes('c2pa')) credential('C2PA record (JPG)');
+        else credential('Possible C2PA record (JUMBF)', true);
+      } else if (marker === 0xED) add('IPTC captions and keywords', 'notes');
+      else if (marker === 0xFE) add('Comment', 'notes');
+      else if (marker === 0xE0) {
+        if (!head.startsWith('JFIF')) add('APP0 data', 'other');
+        else if (len > 16) add('Thumbnail image', 'extras');
+      } else if (marker >= 0xE3 && marker <= 0xEF && marker !== 0xEE) add('APP' + (marker - 0xE0) + ' data', 'other');
+      off = end;
+    }
+    const n = bytes.length;
+    if (!(bytes[n - 2] === 0xFF && bytes[n - 1] === 0xD9)) add('Data after the image (for example a motion-photo video)', 'extras');
+  } else if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WEBP') {
+    r.type = 'WebP';
+    const end = view.getUint32(4, true) + 8;
+    if (end > bytes.length || end < 12) throw new Error('This WebP file is incomplete.');
+    let off = 12;
+    while (off + 8 <= end) {
+      const type = ascii(bytes, off, off + 4);
+      const len = view.getUint32(off + 4, true);
+      if (len > end - off - 8) throw new Error('This WebP file is damaged.');
+      if (type === 'EXIF') exif(off + 8, off + 8 + len);
+      else if (type === 'XMP ') add('XMP', 'editing');
+      else if (type === 'ICCP') add('Color profile', null);
+      else if (type === 'C2PA') credential('C2PA record (WebP)');
+      else if (type === 'JUMB') credential('Possible C2PA record (JUMBF)', true);
+      else if (type === 'ANIM' || type === 'ANMF') r.animated = true;
+      else if (type !== 'VP8X' && !WEBP_IMAGE.has(type)) add('Other data (' + type.trim() + ')', 'other');
+      off += 8 + len + (len & 1);
+    }
+  } else {
+    throw new Error('This file is not a JPG, PNG or WebP image.');
+  }
+  return r;
+}
+
+const hasProvenance = (r) => !!r && r.c2pa.length + r.c2paPossible.length > 0;
+
+function describeMarkers(r) {
+  const sens = r.markers.filter((m) => m.sensitive).map((m) => m.label);
+  const tech = r.markers.filter((m) => !m.sensitive).map((m) => m.label);
+  let text = sens.length ? sens.join(', ') + '.' : 'No hidden details found in the places this tool checks.';
+  if (tech.length) text += ' Kept on purpose: ' + tech.join(', ') + '.';
+  return text;
+}
+
+function describeC2PA(r) {
+  if (r.c2pa.length) return 'Yes. This photo has a record of how it was made or edited. Its signature is not checked here.';
+  if (r.c2paPossible.length) return 'Possibly. Something that looks like a creation record was found.';
+  return 'None found.';
+}
+
+/* ================= Lossless cleaning ================= */
+
+function orientationSegment(o) {
+  const b = new Uint8Array(36);
+  const v = new DataView(b.buffer);
+  v.setUint16(0, 0xFFE1); v.setUint16(2, 34);
+  b.set([0x45, 0x78, 0x69, 0x66, 0, 0], 4);
+  b.set([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8], 10);
+  v.setUint16(18, 1);
+  v.setUint16(20, 0x0112); v.setUint16(22, 3); v.setUint32(24, 1); v.setUint16(28, o);
+  v.setUint32(32, 0);
+  return b;
+}
+
+function stripJpeg(bytes, keepIcc) {
+  const view = viewOf(bytes);
+  const n = bytes.length;
+  const parts = [];
+  let orientation = 1;
+  let pos = 2;
+  while (pos < n) {
+    if (bytes[pos] !== 0xFF) throw new Error('Unexpected JPEG structure.');
+    while (pos < n && bytes[pos] === 0xFF) pos++;
+    if (pos >= n) break;
+    const marker = bytes[pos];
+    const start = pos - 1;
+    pos++;
+    if (marker === 0xD9) {
+      parts.push(bytes.subarray(start, pos));
+      const head = [bytes.subarray(0, 2)];
+      if (orientation !== 1) head.push(orientationSegment(orientation));
+      return new Blob([...head, ...parts], { type: 'image/jpeg' });
+    }
+    if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { parts.push(bytes.subarray(start, pos)); continue; }
+    if (pos + 2 > n) break;
+    const end = pos + view.getUint16(pos);
+    if (end > n || end < pos + 2) throw new Error('Invalid JPEG segment.');
+    let keep = true;
+    if ((marker >= 0xE0 && marker <= 0xEF) || marker === 0xFE) {
+      const head = ascii(bytes, pos + 2, Math.min(end, pos + 16));
+      if (marker === 0xE1 && head.startsWith('Exif')) { const t = readTiff(bytes, pos + 2, end); if (t) orientation = t.orientation; }
+      keep = (marker === 0xE2 && keepIcc && head.startsWith('ICC_PROFILE')) || (marker === 0xEE && head.startsWith('Adobe'));
+    }
+    if (keep) parts.push(bytes.subarray(start, end));
+    pos = end;
+    if (marker === 0xDA) {
+      let i = pos;
+      while (i + 1 < n && !(bytes[i] === 0xFF && bytes[i + 1] !== 0x00 && bytes[i + 1] !== 0xFF && !(bytes[i + 1] >= 0xD0 && bytes[i + 1] <= 0xD7))) i++;
+      if (i + 1 >= n) break;
+      parts.push(bytes.subarray(pos, i));
+      pos = i;
+    }
+  }
+  throw new Error('This JPEG has no proper end marker.');
+}
+
+function stripPng(bytes, keepIcc) {
+  const view = viewOf(bytes);
+  const parts = [bytes.subarray(0, 8)];
+  let off = 8;
+  while (off + 12 <= bytes.length) {
+    const len = view.getUint32(off);
+    const type = ascii(bytes, off + 4, off + 8);
+    const end = off + 12 + len;
+    if (end > bytes.length) break;
+    const critical = (bytes[off + 4] & 0x20) === 0;
+    if (critical || PNG_KEEP.has(type) || (keepIcc && type === 'iCCP')) parts.push(bytes.subarray(off, end));
+    off = end;
+    if (type === 'IEND') return new Blob(parts, { type: 'image/png' });
+  }
+  throw new Error('This PNG appears incomplete.');
+}
+
+function stripWebp(bytes, keepIcc) {
+  const view = viewOf(bytes);
+  const end = Math.min(bytes.length, view.getUint32(4, true) + 8);
+  const parts = [];
+  let size = 4, off = 12;
+  while (off + 8 <= end) {
+    const type = ascii(bytes, off, off + 4);
+    const len = view.getUint32(off + 4, true);
+    if (off + 8 + len > end) throw new Error('This WebP appears incomplete.');
+    let chunk = null;
+    if (type === 'VP8X') { chunk = bytes.slice(off, off + 8 + len); chunk[8] &= keepIcc ? ~0x0C : ~0x2C; }
+    else if (WEBP_IMAGE.has(type) || (keepIcc && type === 'ICCP')) chunk = bytes.subarray(off, off + 8 + len);
+    if (chunk) { parts.push(chunk); size += chunk.length; if (len & 1) { parts.push(PAD); size++; } }
+    off += 8 + len + (len & 1);
+  }
+  const head = new Uint8Array(12);
+  head.set([0x52, 0x49, 0x46, 0x46]);
+  new DataView(head.buffer).setUint32(4, size, true);
+  head.set([0x57, 0x45, 0x42, 0x50], 8);
+  return new Blob([head, ...parts], { type: 'image/webp' });
+}
+
+function stripLossless(bytes, report, keepIcc) {
+  if (report.type === 'JPEG') return stripJpeg(bytes, keepIcc);
+  if (report.orientation !== 1) return null;
+  if (report.type === 'PNG') return stripPng(bytes, keepIcc);
+  if (report.type === 'WebP') return stripWebp(bytes, keepIcc);
+  return null;
+}
+
+/* ================= Re-saving (conversion / fallback) ================= */
+
+async function decodeImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('This photo is too large for your browser to re-save. Choose "Same format as the original" in Options.'))), type, quality);
+  });
+}
+
+async function reencode(file, type, quality, report, allowFallback) {
+  if (report && report.animated) throw new Error('Animated images can only be cleaned with "Same format as the original" in Options.');
+  const image = await decodeImage(file);
+  const w = image.naturalWidth, h = image.naturalHeight;
+  if (!w || !h) throw new Error('Your browser could not open this image.');
+  if (w > LIMIT.side || h > LIMIT.side || w * h > LIMIT.pixels) throw new Error('This photo is too large to convert on this device. Choose "Same format as the original" in Options.');
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { alpha: type !== 'image/jpeg' });
+    if (!ctx) throw new Error('Your browser cannot process images here.');
+    if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(image, 0, 0);
+    const blob = await canvasToBlob(canvas, type, quality);
+    if (blob.type !== type && !allowFallback) throw new Error('Your browser cannot create ' + EXT[type].toUpperCase() + ' files. Pick another format in Options.');
+    return blob;
+  } finally { canvas.width = 0; canvas.height = 0; }
+}
+
+/* ================= State ================= */
+
+function currentSettings() {
+  const format = document.querySelector('input[name="format"]:checked').value;
+  const quality = Number($('qualityRange').value) / 100;
+  const keepIcc = $('keepIcc').checked;
+  const q = format === 'image/jpeg' || format === 'image/webp' ? quality : 0;
+  return { format, quality, keepIcc, signature: format + '|' + q + '|' + keepIcc };
+}
+
+const isFresh = (item, sig) => !!item.outputBlob && item.outputSignature === sig;
+const needsCleaning = (item, sig) => !isFresh(item, sig) && item.failedSignature !== sig && item.state !== 'cleaning';
+function readyItems() { const sig = currentSettings().signature; return items.filter((i) => isFresh(i, sig)); }
+
+function safeBase(name) {
+  return name.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').replace(/\.[^.]+$/, '') || 'photo';
+}
+
+function assignOutputNames() {
+  const generic = $('genericNames').checked;
+  const used = new Set();
+  let n = 0;
+  for (const item of items) {
+    if (!item.outputBlob) continue;
+    n++;
+    const ext = EXT[item.outputBlob.type] || 'img';
+    const base = generic ? 'photo-' + String(n).padStart(3, '0') : safeBase(item.file.name) + '-clean';
+    let name = base + '.' + ext, k = 2;
+    while (used.has(name.toLowerCase())) name = base + '-' + k++ + '.' + ext;
+    used.add(name.toLowerCase());
+    item.outputName = name;
+    item.download.download = name;
+  }
+}
+
+/* ================= Rendering ================= */
+
+function announce(text) {
+  const node = $('announcer');
+  node.textContent = '';
+  setTimeout(() => { node.textContent = text; }, 50);
+}
+
+function showNotice(text) {
+  $('notice').textContent = text;
+  $('notice').hidden = !text;
+}
+
+function renderItem(item) {
+  const sig = currentSettings().signature;
+  const fresh = isFresh(item, sig);
+  const src = item.sourceReport;
+
+  let chipData;
+  if (!src && !item.sourceScanError) chipData = [['Checking…', 'muted', false]];
+  else if (!src) chipData = [["Couldn't read details", 'muted', false]];
+  else {
+    const cats = CAT_ORDER.filter((c) => src.cats.has(c));
+    chipData = cats.length
+      ? cats.map((c) => [CATS[c].label, CATS[c].tone, fresh && !!item.outputReport && !item.outputReport.cats.has(c)])
+      : [['Nothing private found', 'ok', false]];
+  }
+  const key = JSON.stringify(chipData);
+  if (key !== item.chipKey) {
+    item.chipKey = key;
+    item.chips.replaceChildren(...chipData.map(([text, tone, removed], i) => {
+      const li = el('li', 'chip ' + (removed ? 'removed' : tone), text);
+      if (removed) { li.style.setProperty('--i', i); li.append(el('span', 'visually-hidden', ' (removed)')); }
+      return li;
+    }));
+  }
+
+  let note = formatSize(item.file.size), tone = '';
+  if (item.state === 'cleaning') note = 'Cleaning…';
+  else if (fresh) {
+    const leftover = !item.outputReport || item.outputReport.cats.size > 0;
+    note = leftover
+      ? 'Cleaned, but some details may remain. Open Details to see what.'
+      : 'Clean. ' + formatSize(item.file.size) + ' → ' + formatSize(item.outputBlob.size) + (item.outputMethod === 'lossless' ? ', same quality' : ', re-saved');
+    tone = leftover ? 'warn' : 'ok';
+  } else if (item.failedSignature === sig) { note = item.error; tone = 'error'; }
+  else if (item.outputBlob) { note = 'Options changed. Clean again to apply them.'; tone = 'warn'; }
+  item.note.textContent = note;
+  item.note.className = 'photo-note' + (tone ? ' ' + tone : '');
+
+  item.dFound.textContent = src ? describeMarkers(src) : item.sourceScanError ? "Couldn't read this file's details. " + item.sourceScanError : 'Checking…';
+  item.dCred.textContent = src ? describeC2PA(src) : 'Not checked.';
+  item.dOut.textContent = !fresh ? 'Not cleaned yet.'
+    : item.outputReport ? describeMarkers(item.outputReport) + (item.outputMethod === 'lossless' ? ' Image data copied unchanged.' : ' Image re-saved by your browser.')
+    : "Couldn't re-check the cleaned copy.";
+
+  item.li.toggleAttribute('data-clean', fresh && !!item.outputReport && item.outputReport.cats.size === 0);
+  item.download.hidden = !fresh;
+  item.remove.disabled = busy;
+}
+
+function findingsSummary(list) {
+  if (list.some((i) => !i.sourceReport && !i.sourceScanError)) return 'Checking your photos…';
+  const loc = list.filter((i) => i.sourceReport && i.sourceReport.cats.has('location')).length;
+  const any = list.filter((i) => i.sourceReport && i.sourceReport.cats.size).length;
+  const one = list.length === 1;
+  if (loc) return one ? 'This photo shows where it was taken.' : loc + ' of ' + list.length + ' photos show where they were taken.';
+  if (any) return one ? 'This photo contains hidden details.' : any + ' of ' + list.length + ' photos contain hidden details.';
+  return 'No private details found. Cleaning makes sure.';
+}
+
+function renderBar() {
+  const sig = currentSettings().signature;
+  const primary = $('primaryButton');
+  $('clearButton').disabled = busy;
+  $('optionsButton').disabled = busy;
+  $('meter').hidden = !busy;
+  $('separateButton').hidden = true;
+  if (busy) {
+    $('barText').textContent = busyText;
+    $('meterFill').style.width = (busyTotal ? Math.round((busyDone / busyTotal) * 100) : 0) + '%';
+    primary.disabled = true;
+    return;
+  }
+  const pending = items.filter((i) => needsCleaning(i, sig));
+  const ready = items.filter((i) => isFresh(i, sig));
+  const failed = items.filter((i) => i.failedSignature === sig && !isFresh(i, sig));
+  primary.disabled = false;
+  if (pending.length) {
+    primary.textContent = 'Clean ' + plural(pending.length, 'photo');
+    $('barText').textContent = findingsSummary(pending);
+  } else if (ready.length) {
+    const tooBig = ready.reduce((s, i) => s + i.outputBlob.size, 0) > LIMIT.zipBytes;
+    primary.textContent = ready.length === 1 ? 'Download photo' : tooBig ? 'Download all' : 'Download all as ZIP';
+    $('barText').textContent = (ready.length === 1 ? 'Your photo is clean.' : ready.length === items.length ? 'All ' + ready.length + ' photos are clean.' : ready.length + ' photos are clean.')
+      + (failed.length ? ' ' + plural(failed.length, 'photo') + " couldn't be cleaned." : '');
+    $('separateButton').hidden = !(ready.length > 1 && !tooBig);
+  } else {
+    primary.textContent = 'Clean photos';
+    primary.disabled = true;
+    $('barText').textContent = failed.length ? "These photos couldn't be cleaned. See the message under each one." : 'Checking your photos…';
+  }
+}
+
+function renderAll() {
+  const has = items.length > 0;
+  document.body.classList.toggle('has-files', has);
+  $('results').hidden = !has;
+  $('resultsTitle').textContent = has ? plural(items.length, 'photo') : 'Your photos';
+  const f = currentSettings().format;
+  $('optionsButton').textContent = f === 'original' ? 'Options' : 'Options (' + EXT[f].toUpperCase() + ')';
+  assignOutputNames();
+  items.forEach(renderItem);
+  renderBar();
+  $('saveProject').disabled = busy || !readyItems().length;
+}
+
+function setBusy(text, done, total) {
+  busyText = text; busyDone = done; busyTotal = total;
+  $('saveProject').disabled=true;
+  renderBar();
+  items.forEach((i) => { i.remove.disabled = true; });
+}
+
+/* ================= Rows ================= */
+
+function createRow(file) {
+  const li = el('li', 'photo');
+  const wrap = el('span', 'thumb-wrap');
+  const thumb = el('canvas', 'thumb');
+  thumb.width = 1; thumb.height = 1;
+  thumb.setAttribute('aria-hidden', 'true');
+  const badge = el('span', 'badge');
+  badge.innerHTML = ICON_CHECK;
+  wrap.append(thumb, badge);
+
+  const body = el('div', 'photo-body');
+  const name = el('p', 'photo-name', file.name);
+  name.title = file.name;
+  const chips = el('ul', 'chips');
+  chips.setAttribute('aria-label', 'Hidden details');
+  const note = el('p', 'photo-note');
+  const details = el('details', 'photo-details');
+  const dl = el('dl');
+  const row = (term) => { const dd = el('dd'); dl.append(el('dt', '', term), dd); return dd; };
+  const dFound = row('In the original');
+  const dCred = row('Content Credentials');
+  const dOut = row('Cleaned copy');
+  details.append(el('summary', '', 'Details'), dl);
+  body.append(name, chips, note, details);
+
+  const actions = el('div', 'photo-actions');
+  const download = el('a', 'btn btn-plain btn-small', 'Download');
+  download.hidden = true;
+  download.setAttribute('aria-label', 'Download clean copy of ' + file.name);
+  const remove = el('button', 'icon-btn');
+  remove.type = 'button';
+  remove.innerHTML = ICON_X;
+  remove.setAttribute('aria-label', 'Remove ' + file.name + ' from the list');
+  actions.append(download, remove);
+
+  li.append(wrap, body, actions);
+  $('fileList').append(li);
+
+  const item = {
+    file, li, thumb, chips, note, dFound, dCred, dOut, download, remove,
+    state: '', chipKey: '', thumbUrl: null, scanPromise: null,
+    sourceReport: null, sourceScanError: null,
+    outputBlob: null, outputUrl: null, outputName: null, outputReport: null, outputMethod: '', outputSignature: null,
+    failedSignature: null, error: ''
+  };
+  remove.addEventListener('click', () => removeItem(item));
+  return item;
+}
+
+function scanItem(item) {
+  if (!item.scanPromise) {
+    item.scanPromise = (async () => {
+      if (!items.includes(item)) return;
+      try { item.sourceReport = inspectImage(await item.file.arrayBuffer()); }
+      catch (e) { item.sourceScanError = (e && e.message) || 'Unknown problem.'; }
+      if (items.includes(item)) { renderItem(item); renderBar(); }
+    })();
+  }
+  return item.scanPromise;
+}
+
+async function makeThumb(item) {
+  if (!items.includes(item)) return;
+  try {
+    const bmp = await createImageBitmap(item.file, { imageOrientation: 'from-image', resizeWidth: 144, resizeQuality: 'medium' });
+    item.thumb.width = bmp.width;
+    item.thumb.height = bmp.height;
+    item.thumb.getContext('2d').drawImage(bmp, 0, 0);
+    bmp.close();
+  } catch {
+    const img = el('img', 'thumb');
+    img.alt = '';
+    img.decoding = 'async';
+    item.thumbUrl = URL.createObjectURL(item.file);
+    img.src = item.thumbUrl;
+    item.thumb.replaceWith(img);
+    item.thumb = img;
+  }
+}
+
+function isSupportedFile(file) {
+  return /\.(jpe?g|png|webp)$/i.test(file.name) || ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+}
+
+function addFiles(list) {
+  if(workflowMode && (busy || $('confirmDialog').open)){showNotice('Finish the current cleaning batch or close the confirmation before adding more photos.');return;}
+  const key = (f) => f.name + '|' + f.size + '|' + f.lastModified;
+  const existing = new Set(items.map((i) => key(i.file)));
+  const skipped = [];
+  let added = 0;
+  for (const file of Array.from(list || [])) {
+    if (items.length >= LIMIT.files) { skipped.push('you can add up to 100 photos at a time'); break; }
+    if (!isSupportedFile(file)) { skipped.push(file.name + ' is not a JPG, PNG or WebP'); continue; }
+    if (file.size > LIMIT.fileBytes) { skipped.push(file.name + ' is larger than 50 MB'); continue; }
+    if (!file.size) { skipped.push(file.name + ' is empty'); continue; }
+    if (existing.has(key(file))) { skipped.push(file.name + ' is already in the list'); continue; }
+    existing.add(key(file));
+    const item = createRow(file);
+    items.push(item);
+    scanQueue = scanQueue.then(() => scanItem(item));
+    thumbQueue = thumbQueue.then(() => makeThumb(item));
+    added++;
+  }
+  const more = skipped.length > 3 ? ', and ' + (skipped.length - 3) + ' more' : '';
+  showNotice(skipped.length ? 'Skipped: ' + skipped.slice(0, 3).join('; ') + more + '.' : '');
+  if (added) announce(plural(added, 'photo') + ' added.');
+  renderAll();
+  if (workflowMode && added) {
+    const signature = currentSettings().signature;
+    // Reuse the original inspection and confirmation path; never bypass its warnings.
+    beginClean(items.filter(i => needsCleaning(i, signature))).catch(e => {
+      busy = false; renderAll(); showNotice(e?.message || 'Cleaning failed. Use Clean photos to retry.');
+    });
+  }
+}
+
+function releaseItem(item) {
+  if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+  if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+  item.thumbUrl = null; item.outputUrl = null; item.outputBlob = null;
+}
+
+function removeItem(item) {
+  if (busy) return;
+  releaseItem(item);
+  const index = items.indexOf(item);
+  if (index !== -1) items.splice(index, 1);
+  item.li.remove();
+  renderAll();
+  announce(item.file.name + ' removed from the list.');
+  if (!items.length) $('chooseButton').focus();
+}
+
+function removeAll() {
+  if (busy) return;
+  items.forEach(releaseItem);
+  items.length = 0;
+  $('fileList').replaceChildren();
+  showNotice('');
+  renderAll();
+  announce('All photos removed from the list.');
+  $('chooseButton').focus();
+}
+
+/* ================= Cleaning ================= */
+
+async function processItem(item, s) {
+  item.state = 'cleaning';
+  renderItem(item);
+  if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+  Object.assign(item, { outputUrl: null, outputBlob: null, outputReport: null, outputSignature: null });
+  try {
+    const buffer = await item.file.arrayBuffer();
+    const src = item.sourceReport;
+    const original = s.format === 'original';
+    let blob = null;
+    let method = 'resaved';
+    if (original && src) {
+      try { blob = stripLossless(new Uint8Array(buffer), src, s.keepIcc); } catch { blob = null; }
+      if (blob) method = 'lossless';
+    }
+    if (!blob) {
+      const type = original ? (src ? MIME[src.type] : (EXT[item.file.type] ? item.file.type : 'image/png')) : s.format;
+      blob = await reencode(item.file, type, original ? FALLBACK_QUALITY : s.quality, src, original);
+    }
+    let outputReport = null;
+    try { outputReport = inspectImage(await blob.arrayBuffer()); } catch { outputReport = null; }
+    Object.assign(item, { outputReport, outputBlob: blob, outputMethod: method, outputSignature: s.signature, failedSignature: null, error: '' });
+    item.outputUrl = URL.createObjectURL(blob);
+    item.download.href = item.outputUrl;
+    return true;
+  } catch (e) {
+    item.failedSignature = s.signature;
+    item.error = (e && e.message) || "This photo couldn't be cleaned.";
+    return false;
+  } finally {
+    item.state = '';
+  }
+}
+
+async function beginClean(selected) {
+  if (busy || !selected.length) return;
+  busy = true;
+  setBusy('Checking your photos…', 0, selected.length);
+  try { await Promise.all(selected.map(scanItem)); } finally { busy = false; }
+  selected = selected.filter((i) => items.includes(i));
+  renderAll();
+  const flagged = selected.filter((i) => hasProvenance(i.sourceReport));
+  const unreadable = selected.filter((i) => !i.sourceReport);
+  if (!flagged.length && !unreadable.length) return runClean(selected);
+
+  const unreadableText = (unreadable.length === 1 ? "One photo's details couldn't be read, so it" : plural(unreadable.length, 'photo') + " couldn't be read, so they")
+    + ' will be re-saved by your browser instead. That still removes hidden details but can slightly change image quality.';
+  if (flagged.length) {
+    $('confirmTitle').textContent = flagged.length === 1 ? 'This photo has Content Credentials' : 'Some photos have Content Credentials';
+    $('confirmText').textContent = (flagged.length === 1 ? 'One photo includes' : flagged.length + ' photos include')
+      + ' a record of how it was made or edited. Cleaning removes that record from the copy, so others won’t be able to check where it came from. Copies of the record stored online may still be found. Your original files stay as they are.';
+    $('confirmText2').textContent = unreadable.length ? unreadableText : '';
+    $('confirmText2').hidden = !unreadable.length;
+    $('confirmGo').textContent = 'Clean anyway';
+  } else {
+    $('confirmTitle').textContent = unreadable.length === 1 ? "One photo couldn't be checked" : "Some photos couldn't be checked";
+    $('confirmText').textContent = unreadableText + ' Your original files stay as they are.';
+    $('confirmText2').hidden = true;
+    $('confirmGo').textContent = 'Continue';
+  }
+  pendingItems = selected;
+  $('confirmDialog').showModal();
+}
+
+async function runClean(selected) {
+  selected = selected.filter((i) => items.includes(i));
+  if (busy || !selected.length) return;
+  busy = true;
+  const s = currentSettings();
+  let ok = 0;
+  for (let i = 0; i < selected.length; i++) {
+    setBusy('Cleaning ' + (i + 1) + ' of ' + selected.length + '…', i, selected.length);
+    if (await processItem(selected[i], s)) ok++;
+    renderItem(selected[i]);
+    await pause();
+  }
+  busy = false;
+  renderAll();
+  announce(ok === selected.length ? 'Done. ' + plural(ok, 'photo') + ' cleaned.' : ok + ' cleaned, ' + (selected.length - ok) + " couldn't be cleaned.");
+}
+
+/* ================= Downloads ================= */
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function downloadSeparately() {
+  const ready = readyItems();
+  if (busy || !ready.length) return;
+  busy = true;
+  try {
+    for (let i = 0; i < ready.length; i++) {
+      setBusy('Starting download ' + (i + 1) + ' of ' + ready.length + '…', i, ready.length);
+      triggerDownload(ready[i].outputBlob, ready[i].outputName);
+      await pause(250);
+    }
+  } finally { busy = false; renderAll(); }
+  announce('Downloads started. If your browser asks, allow multiple downloads.');
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+async function createZip(ready, onProgress) {
+  const enc = new TextEncoder();
+  const local = [], central = [];
+  let offset = 0, centralSize = 0;
+  const TIME = 0, DATE = 33; // fixed 1980-01-01 so the archive doesn't record when you exported
+  for (let i = 0; i < ready.length; i++) {
+    const item = ready[i];
+    const size = item.outputBlob.size;
+    const crc = crc32(new Uint8Array(await item.outputBlob.arrayBuffer()));
+    const name = enc.encode(item.outputName);
+    const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint16(10, TIME, true); lv.setUint16(12, DATE, true); lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true); lv.setUint32(22, size, true); lv.setUint16(26, name.length, true);
+    lh.set(name, 30);
+    const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+    cv.setUint16(12, TIME, true); cv.setUint16(14, DATE, true); cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+    ch.set(name, 46);
+    local.push(lh, item.outputBlob);
+    central.push(ch);
+    offset += lh.length + size;
+    centralSize += ch.length;
+    if (onProgress) onProgress(i + 1, ready.length);
+    await pause();
+  }
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, ready.length, true); ev.setUint16(10, ready.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...local, ...central, end], { type: 'application/zip' });
+}
+
+async function downloadZip() {
+  const ready = readyItems();
+  if (busy || !ready.length) return;
+  busy = true;
+  setBusy('Making your ZIP…', 0, ready.length);
+  try {
+    const zip = await createZip(ready, (d, t) => setBusy('Making your ZIP… ' + d + ' of ' + t, d, t));
+    triggerDownload(zip, $('genericNames').checked ? 'photos.zip' : 'clean-photos.zip');
+    announce('ZIP download started.');
+  } catch (e) {
+    showNotice("Couldn't make the ZIP. Use “download them one by one” instead.");
+  } finally { busy = false; renderAll(); }
+}
+
+async function primaryAction() {
+  if (busy) return;
+  const sig = currentSettings().signature;
+  const pending = items.filter((i) => needsCleaning(i, sig));
+  if (pending.length) return beginClean(pending);
+  const ready = readyItems();
+  if (!ready.length) return;
+  if (ready.length === 1) { triggerDownload(ready[0].outputBlob, ready[0].outputName); announce('Download started.'); return; }
+  if (ready.reduce((s, i) => s + i.outputBlob.size, 0) > LIMIT.zipBytes) return downloadSeparately();
+  return downloadZip();
+}
+
+/* ================= Events ================= */
+
+const openPicker = () => $('fileInput').click();
+$('chooseButton').addEventListener('click', (e) => { e.stopPropagation(); openPicker(); });
+$('dropZone').addEventListener('click', openPicker);
+$('addMoreButton').addEventListener('click', openPicker);
+$('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+
+let dragDepth = 0;
+const draggingFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+window.addEventListener('dragenter', (e) => { if (!draggingFiles(e)) return; e.preventDefault(); dragDepth++; $('dropOverlay').hidden = false; });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('dragleave', (e) => { if (!draggingFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('dropOverlay').hidden = true; });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  $('dropOverlay').hidden = true;
+  if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+document.addEventListener('paste', (e) => {
+  const files = e.clipboardData ? Array.from(e.clipboardData.files) : [];
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+
+$('primaryButton').addEventListener('click', primaryAction);
+$('separateButton').addEventListener('click', downloadSeparately);
+$('clearButton').addEventListener('click', removeAll);
+
+$('optionsButton').addEventListener('click', () => $('optionsDialog').showModal());
+$('optionsDone').addEventListener('click', () => $('optionsDialog').close());
+function onSettingsChange() {
+  const f = currentSettings().format;
+  $('qualityField').hidden = !(f === 'image/jpeg' || f === 'image/webp');
+  renderAll();
+}
+document.querySelectorAll('input[name="format"]').forEach((r) => r.addEventListener('change', onSettingsChange));
+$('keepIcc').addEventListener('change', onSettingsChange);
+$('qualityRange').addEventListener('input', () => { $('qualityValue').textContent = $('qualityRange').value + '%'; });
+$('qualityRange').addEventListener('change', onSettingsChange);
+$('genericNames').addEventListener('change', renderAll);
+
+function closeConfirm() {
+  pendingItems = [];
+  if ($('confirmDialog').open) $('confirmDialog').close();
+  announce('Cancelled. Nothing was changed.');
+}
+$('confirmCancel').addEventListener('click', closeConfirm);
+$('confirmDialog').addEventListener('cancel', (e) => { e.preventDefault(); closeConfirm(); });
+$('confirmGo').addEventListener('click', async () => {
+  const selected = pendingItems.slice();
+  pendingItems = [];
+  $('confirmDialog').close();
+  if (selected.length) await runClean(selected);
+});
+
+renderAll();
+const embedded=window.parent!==window&&!new URLSearchParams(location.search).has('standalone');
+if(embedded){
+ document.querySelector('header')?.setAttribute('hidden','');
+ document.querySelector('nav')?.setAttribute('hidden','');
+ $('projectBar').hidden=false;$('projectName').textContent='Local image preparation';$('backProject').hidden=true;$('saveProject').textContent='Send prepared images to workspace';$('saveProject').disabled=false;
+ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent)return;if(e.data?.type==='z4-cleaner-input'&&Array.isArray(e.data.files))addFiles(e.data.files);});
+ $('saveProject').onclick=()=>{const ready=readyItems();if(!ready.length||busy){$('projectStatus').textContent='Process images first.';return;}window.parent.postMessage({type:'z4-cleaner-output',files:ready.map(i=>new File([i.outputBlob],i.outputName,{type:i.outputBlob.type}))},location.origin);};
+ window.parent.postMessage({type:'z4-cleaner-ready'},location.origin);
+}
+</script>
+</body>
+</html>

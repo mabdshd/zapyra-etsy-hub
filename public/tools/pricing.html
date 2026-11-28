@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pricing calculator · ZAPYRA</title>
+<meta name="theme-color" content="#123B3D">
+
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="zapyra.css">
+<style>
+.calc h2,.calc p{margin:0}
+.pill{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--heading);font-size:12px;font-weight:650;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.layout>.card{min-width:0;padding:26px}
+.step{color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:22px}
+.card-head h2{margin-top:3px;color:var(--heading);font-size:19px;letter-spacing:-.02em}
+.field{margin-bottom:18px}
+.calc label,.calc .label{display:block;margin-bottom:6px;font-size:14px;font-weight:650}
+.help{display:block;margin-top:6px;color:var(--muted);font-size:12.5px;line-height:1.45}
+.input{position:relative}
+.input .pre,.input .suf{position:absolute;top:50%;color:var(--muted);transform:translateY(-50%);pointer-events:none}
+.input .pre{left:13px}.input .suf{right:13px}
+.calc input,.calc select{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--field);border-radius:var(--rs);background:var(--surface);font-weight:600;transition:border-color .15s,box-shadow .15s}
+.calc input.p{padding-left:28px}.calc input.s{padding-right:32px}
+.lg input{height:54px;padding-left:32px;font-size:22px;letter-spacing:-.01em}
+.lg .pre{font-size:18px}
+.calc input:hover,.calc select:hover{border-color:var(--muted)}
+.calc input:focus,.calc select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--ring)}
+.calc input[aria-invalid=true]{border-color:var(--warn);background:var(--warn-soft)}
+.landed{display:flex;align-items:baseline;justify-content:space-between;padding:11px 14px;border-radius:var(--rs);background:var(--soft);color:var(--heading);font-size:14px;font-weight:600}
+.landed strong{font-size:18px}
+.divider{margin:22px 0;border:0;border-top:1px solid var(--line)}
+.margin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.calc .margin-row label{margin:0}
+.margin-row .input{width:100px}
+.calc .margin-row input{font-size:17px;font-weight:700;text-align:right}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.preset{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);line-height:1.25;transition:background .15s,border-color .15s}
+.preset b{color:var(--heading);font-size:14px}
+.preset span{color:var(--muted);font-size:12px}
+.preset:hover:not(:disabled){border-color:var(--field);background:var(--soft)}
+.preset[aria-pressed=true]{border-color:var(--brand);background:var(--brand)}
+.preset[aria-pressed=true] b{color:var(--brand-ink)}.preset[aria-pressed=true] span{color:var(--brand-muted)}
+.preset:disabled{opacity:.45;cursor:not-allowed}
+.calc .presets-help{margin-top:8px;color:var(--muted);font-size:12.5px}
+.btn.armed{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+
+.result{position:sticky;top:20px;border-color:var(--brand);background:linear-gradient(150deg,var(--brand) 0%,var(--brand) 60%,var(--brand-2) 100%);color:var(--brand-ink)}
+.result .step{color:var(--brand-muted)}
+.price{margin:12px 0 10px;font-size:clamp(52px,7vw,80px);font-weight:760;line-height:1;letter-spacing:-.05em;overflow-wrap:anywhere}
+.price .cur{margin-right:2px;color:var(--brand-muted);font-size:.45em;font-weight:600;letter-spacing:0;vertical-align:.85em}
+.price.long{font-size:clamp(36px,5vw,56px)}
+.calc .note{color:var(--brand-muted);font-size:13px}
+.copy{width:100%;min-height:50px;margin-top:20px;border:0;border-radius:var(--rs);background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:750;transition:background .15s}
+.copy:hover:not(:disabled){background:var(--accent-h)}
+.copy.done{background:#D6EFD9;color:#123B3D}
+.copy:disabled{opacity:.45;cursor:not-allowed}
+.status{min-height:18px;margin-top:5px;color:var(--brand-muted);font-size:12px;text-align:center}
+.calc .error{margin-top:14px;padding:11px 13px;border:1px solid rgba(242,127,98,.4);border-radius:var(--rs);background:rgba(242,127,98,.16);color:#FFD9CC;font-size:13.5px}
+.badge{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:650}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.ok{background:rgba(159,214,184,.15);color:#A9E2C2}
+.badge.warn{background:rgba(242,127,98,.2);color:#FFB9A6}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.stats div{min-width:0;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04)}
+.stats small{display:block;color:var(--brand-muted);font-size:12px}
+.stats strong{display:block;font-size:24px;letter-spacing:-.03em;overflow-wrap:anywhere}
+.stats .profit{color:#B9EBCC}
+.split{margin-top:20px}
+.split-head{display:flex;justify-content:space-between;margin-bottom:9px;font-size:13px}
+.split-head span{color:var(--brand-muted)}
+.bar{display:flex;gap:2px;height:10px;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.08)}
+.bar div{min-width:0;transition:flex-basis .3s ease}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin:12px 0 0;padding:0;font-size:12.5px;list-style:none}
+.legend li{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:7px}
+.legend i{width:9px;height:9px;border-radius:3px}
+.legend span{color:var(--brand-muted)}
+.legend b{font-weight:650;white-space:nowrap}
+
+.section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:30px 2px 10px}
+.section-title h2{color:var(--heading);font-size:17px;letter-spacing:-.02em}
+.calc .section-title p{color:var(--muted);font-size:12.5px}
+.calc details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.calc summary{display:flex;align-items:center;gap:10px;padding:16px 20px;color:var(--heading);font-weight:700;list-style:none;cursor:pointer}
+.calc summary::-webkit-details-marker{display:none}
+.sum-note{color:var(--muted);font-size:13px;font-weight:400}
+.calc summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid var(--heading);border-bottom:2px solid var(--heading);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.calc details[open] summary::after{transform:rotate(225deg)}
+.count{padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-size:11.5px;font-weight:650}
+.body{padding:18px 20px 6px;border-top:1px solid var(--line)}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}
+fieldset{min-width:0;margin:0;padding:0;border:0}
+legend{margin-bottom:12px;padding:0;color:var(--heading);font-size:13px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.groups .field{margin-bottom:15px}
+.calc .groups label{font-size:13px;font-weight:600}
+table{width:100%;margin-bottom:14px;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 0;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:12px;font-weight:600}
+th+th,td+td{padding-left:12px;text-align:right;white-space:nowrap}
+td:nth-child(3),th:nth-child(3){width:76px;color:var(--muted)}
+tfoot td{border-bottom:0;color:var(--heading);font-weight:750}
+tfoot tr:first-child td{border-top:2px solid var(--heading)}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:15px 17px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.calc .bottom p{max-width:68ch;color:var(--muted);font-size:12.5px}
+.bottom p strong{color:var(--heading)}
+.bottom .actions{display:flex;flex-shrink:0;gap:8px}
+
+.dock{display:none}
+@media (max-width:880px){
+  body{padding-bottom:96px}
+  .layout{grid-template-columns:1fr;gap:14px}
+  .layout>.card{padding:20px}
+  .result{position:static}
+  .groups{grid-template-columns:1fr 1fr;gap:0 16px}
+  .bottom{flex-direction:column;align-items:flex-start}
+  .dock{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--brand);color:var(--brand-ink);box-shadow:0 10px 30px rgba(18,59,61,.3);visibility:hidden;transform:translateY(160%);transition:transform .25s ease}
+  body.dock-on .dock{visibility:visible;transform:none}
+  .dock small{display:block;color:var(--brand-muted);font-size:11.5px}
+  .dock strong{font-size:22px;letter-spacing:-.03em}
+  .dock button{min-height:44px;padding:12px 18px;border:0;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:750}
+}
+@media (max-width:480px){
+  .pill{display:none}
+  .layout>.card{padding:17px}
+  .preset span{font-size:11px}
+  .stats strong{font-size:21px}
+  .legend{grid-template-columns:1fr}
+  .groups{grid-template-columns:1fr}
+  .sum-note,.calc .section-title p{display:none}
+  .bottom .actions{width:100%}.bottom .btn{flex:1}
+  table{font-size:12.5px}
+}
+@media print{
+  body{background:#fff}
+  .calc{max-width:none;padding:0}
+  .copy,.status,.dock,.bottom .actions,#new,.presets-help{display:none!important}
+  .layout{grid-template-columns:1fr 1fr}
+  .card,.calc details{box-shadow:none;break-inside:avoid}
+  .result{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .price{font-size:48px}
+}
+</style>
+<style>body:has(.wrap) #projectBar[hidden]{display:none!important}html.embed header,html.embed nav{display:none!important}</style><script>if(window.parent!==window)document.documentElement.classList.add("embed");</script></head>
+<body>
+
+<header class="app-top"><div class="wrap">
+  <a class="brand" href="./" aria-label="ZAPYRA Listing Studio home">
+    <span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M7 8h18L7 24h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="8" r="2.7" fill="#F27F62"/></svg></span>
+    <span class="brand-name">ZAPYRA<small>Listing Studio</small></span>
+  </a>
+  <nav class="nav" aria-label="Tools">
+    <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Home</a>
+    <a href="prompts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Prompts</a>
+    <a href="pricing.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Pricing</a>
+    <a href="cleaner.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m6 17 4.5-5 3.5 3.5 2.5-2.5 3 3.5"/><circle cx="16" cy="9.5" r="1.5"/></svg>Photos</a>
+  </nav>
+</div></header>
+
+<main class="wrap calc"><section class="card" id="projectBar" hidden style="padding:14px;margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><strong id="projectName" style="flex:1"></strong><a class="btn" id="backProject">Back to project</a><button class="btn primary" id="saveProject" type="button">Save price &amp; return</button></section>
+<div class="page-head">
+ <div>
+  <div class="eyebrow">Pricing</div>
+  <h1>Etsy pricing calculator</h1>
+  <p style="margin-top:6px">Enter your costs. Get a listing price that protects your margin after every fee.</p>
+ </div>
+ <span class="pill">USD · Works offline</span>
+</div>
+
+<div class="layout">
+ <section class="card" aria-labelledby="inputsTitle">
+  <div class="card-head">
+   <div><div class="step">Step 1</div><h2 id="inputsTitle">Your costs</h2></div>
+   <button type="button" class="btn" id="new"><span aria-hidden="true">＋</span> New product</button>
+  </div>
+
+  <div class="field">
+   <label for="cost">AliExpress product price</label>
+   <div class="input lg"><span class="pre">$</span><input id="cost" type="text" inputmode="decimal" autocomplete="off" value="10.00"></div>
+   <span class="help">Including personalization, before shipping.</span>
+  </div>
+  <div class="field">
+   <label for="shipping">Shipping and import duties</label>
+   <div class="input lg"><span class="pre">$</span><input id="shipping" type="text" inputmode="decimal" autocomplete="off" value="5.00"></div>
+   <span class="help">The duty-paid delivery cost shown at AliExpress checkout.</span>
+  </div>
+  <div class="landed"><span>Landed cost</span><strong id="landed">—</strong></div>
+
+  <hr class="divider">
+
+  <div class="margin-row">
+   <label for="margin">Target profit margin</label>
+   <div class="input"><input id="margin" class="s" type="text" inputmode="decimal" autocomplete="off" data-max="95" value="40"><span class="suf">%</span></div>
+  </div>
+  <div class="presets" role="group" aria-label="Margin options">
+   <button type="button" class="preset" data-margin="30" aria-pressed="false"><b>30%</b><span id="p30">—</span></button>
+   <button type="button" class="preset" data-margin="35" aria-pressed="false"><b>35%</b><span id="p35">—</span></button>
+   <button type="button" class="preset" data-margin="40" aria-pressed="true"><b>40%</b><span id="p40">—</span></button>
+   <button type="button" class="preset" data-margin="45" aria-pressed="false"><b>45%</b><span id="p45">—</span></button>
+  </div>
+  <p class="presets-help">Each option shows the listing price it gives. 30% is the recommended minimum.</p>
+
+  <hr class="divider">
+
+  <div class="field" style="margin:0">
+   <label for="discount">Planned sale discount</label>
+   <div class="input"><input id="discount" class="s" type="text" inputmode="decimal" autocomplete="off" data-max="90" value="0"><span class="suf">%</span></div>
+   <span class="help">The listing price is raised so your margin holds after the discount.</span>
+  </div>
+ </section>
+
+ <aside class="card result" id="result" aria-labelledby="resultTitle">
+  <div class="step">Step 2</div>
+  <h2 id="resultTitle" class="sr">Result</h2>
+  <p class="note" style="margin-top:4px">Listing price to enter on Etsy</p>
+  <div class="price" id="priceBox"><span class="cur">$</span><span id="price">—</span></div>
+  <p class="note" id="priceNote">Shipping included. Rounded up to .99.</p>
+  <span class="badge ok" id="badge" hidden></span>
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <button type="button" class="copy" id="copy">Copy listing price</button>
+  <div class="status" id="copyStatus" role="status"></div>
+
+  <div class="stats">
+   <div><small>Profit per order</small><strong class="profit" id="profit">—</strong></div>
+   <div><small>Profit margin</small><strong id="actualMargin">—</strong></div>
+   <div><small>Total costs</small><strong id="total">—</strong></div>
+   <div><small>Break-even price</small><strong id="breakEven">—</strong></div>
+  </div>
+
+  <div class="split">
+   <div class="split-head"><span>Where each sale goes</span><span id="saleAmt">—</span></div>
+   <div class="bar" id="bar" aria-hidden="true"></div>
+   <ul class="legend" id="legend"></ul>
+  </div>
+  <div class="sr" id="live" aria-live="polite"></div>
+ </aside>
+</div>
+
+<div class="section-title"><h2>Details</h2><p>Set once. Your settings are remembered.</p></div>
+
+<details id="feeDetails">
+ <summary>Fee settings <span class="count" id="changed" hidden></span><span class="sum-note">Pakistan Etsy account defaults</span></summary>
+ <div class="body"><div class="groups">
+  <fieldset><legend>Etsy fees</legend>
+   <div class="field"><label for="transaction">Transaction fee</label><div class="input"><input id="transaction" class="s" type="text" inputmode="decimal" data-max="100" value="6.5"><span class="suf">%</span></div></div>
+   <div class="field"><label for="processing">Payment processing</label><div class="input"><input id="processing" class="s" type="text" inputmode="decimal" data-max="100" value="6.5"><span class="suf">%</span></div><span class="help">Pakistan rate: 6.5% + $0.30.</span></div>
+   <div class="field"><label for="processingFixed">Fixed processing fee</label><div class="input"><span class="pre">$</span><input id="processingFixed" class="p" type="text" inputmode="decimal" value="0.30"></div></div>
+   <div class="field"><label for="listing">Listing fee per item</label><div class="input"><span class="pre">$</span><input id="listing" class="p" type="text" inputmode="decimal" value="0.20"></div></div>
+   <div class="field"><label for="offsite">Offsite Ads fee</label><select id="offsite"><option value="0">0% (no attributed sale)</option><option value="15">15% (attributed sale)</option><option value="12">12% (reduced rate)</option></select></div>
+  </fieldset>
+  <fieldset><legend>Taxes and conversion</legend>
+   <div class="field"><label for="salesTax">Buyer sales tax estimate</label><div class="input"><input id="salesTax" class="s" type="text" inputmode="decimal" data-max="100" value="8"><span class="suf">%</span></div><span class="help">Only raises the processing fee. Not your revenue.</span></div>
+   <div class="field"><label for="feeTax">Tax on Etsy seller fees</label><div class="input"><input id="feeTax" class="s" type="text" inputmode="decimal" data-max="100" value="0"><span class="suf">%</span></div><span class="help">Use the rate on your Etsy statement.</span></div>
+   <div class="field"><label for="fx">Currency conversion</label><div class="input"><input id="fx" class="s" type="text" inputmode="decimal" data-max="100" value="0"><span class="suf">%</span></div><span class="help">Keep at 0 when you list in USD.</span></div>
+   <div class="field"><label for="regulatory">Other percentage fees</label><div class="input"><input id="regulatory" class="s" type="text" inputmode="decimal" data-max="100" value="0"><span class="suf">%</span></div></div>
+  </fieldset>
+  <fieldset><legend>Payout and risk</legend>
+   <div class="field"><label for="payout">Payoneer payout allowance</label><div class="input"><input id="payout" class="s" type="text" inputmode="decimal" data-max="99" value="3"><span class="suf">%</span></div><span class="help">Covers withdrawal and FX charges.</span></div>
+   <div class="field"><label for="reserve">Refund and replacement reserve</label><div class="input"><input id="reserve" class="s" type="text" inputmode="decimal" data-max="100" value="5"><span class="suf">%</span></div></div>
+   <div class="field"><label for="other">Other costs per order</label><div class="input"><span class="pre">$</span><input id="other" class="p" type="text" inputmode="decimal" value="0.50"></div><span class="help">Packaging, Etsy Ads, bank charges, renewals.</span></div>
+  </fieldset>
+ </div></div>
+</details>
+
+<details id="breakdownDetails">
+ <summary>Full cost breakdown <span class="sum-note">Every charge on this order</span></summary>
+ <div class="body">
+  <table>
+   <thead><tr><th scope="col">Cost</th><th scope="col">USD</th><th scope="col">Of sale</th></tr></thead>
+   <tbody id="breakdown"></tbody>
+   <tfoot><tr><td>Total costs</td><td id="totalTable">—</td><td></td></tr><tr><td>Profit per order</td><td id="profitTable">—</td><td></td></tr></tfoot>
+  </table>
+ </div>
+</details>
+
+<div class="bottom">
+ <p><strong>Before listing:</strong> shipping, payout fees, taxes and reserves are estimates, so replace them with your real costs. Profit is per order, before overhead, income tax and your own pay.</p>
+ <div class="actions">
+  <button type="button" class="btn" id="reset">Restore defaults</button>
+  <button type="button" class="btn" id="print">Print or save PDF</button>
+ </div>
+</div>
+</main>
+
+<footer class="wrap app-foot">One item per order, shipping included. Everything runs on this device. Check current rates: <a href="https://www.etsy.com/legal/fees/">Etsy fees</a> · <a href="https://help.etsy.com/hc/en-us/articles/115015628847">Payment processing</a> · <a href="https://www.payoneer.com/about/pricing/">Payoneer</a></footer>
+
+<div class="dock" id="dock" aria-hidden="true" inert>
+ <div><small>Listing price</small><strong id="dockPrice">—</strong></div>
+ <button type="button" id="dockCopy">Copy price</button>
+</div>
+
+
+<script>
+'use strict';
+const DEFAULTS={cost:10,shipping:5,margin:40,discount:0,transaction:6.5,processing:6.5,processingFixed:0.30,listing:0.20,offsite:0,salesTax:8,feeTax:0,fx:0,regulatory:0,payout:3,reserve:5,other:0.50};
+const SETTINGS=['transaction','processing','processingFixed','listing','offsite','salesTax','feeTax','fx','regulatory','payout','reserve','other'];
+const PRESETS=[30,35,40,45],MIN_MARGIN=30,MAX_SALE=1e6,KEY='zapyra-pricing-v2';
+const $=id=>document.getElementById(id);
+const money=n=>Number.isFinite(n)?'$'+n.toFixed(2):'—';
+const pct=n=>(Math.round(n*10)/10)+'%';
+const roundCents=n=>Math.round((n+Number.EPSILON)*100)/100;
+
+/* Pricing engine */
+function expenses(p,s){
+ const trans=p*s.transaction/100;
+ const processing=p*(1+s.salesTax/100)*s.processing/100+s.processingFixed;
+ const listing=s.listing,offsite=Math.min(100,p*s.offsite/100),fx=p*s.fx/100,regulatory=p*s.regulatory/100;
+ const platform=trans+processing+listing+offsite+fx+regulatory,feeTax=platform*s.feeTax/100;
+ const payout=Math.max(0,p-platform-feeTax)*s.payout/100,reserve=p*s.reserve/100;
+ const total=s.cost+s.shipping+s.other+platform+feeTax+payout+reserve;
+ return {trans,processing,listing,offsite,fx,regulatory,platform,feeTax,payout,reserve,total,profit:p-total};
+}
+const meets=(p,s,m)=>expenses(p,s).profit>=p*m-1e-9;
+function solve(s,m){
+ let lo=0,hi=MAX_SALE;if(!meets(hi,s,m))return null;
+ for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(meets(mid,s,m))hi=mid;else lo=mid;}
+ return hi;
+}
+function priceFor(s){
+ const m=s.margin/100,req=solve(s,m);if(req===null)return null;
+ const f=1-s.discount/100;
+ let list=roundCents(Math.max(.99,Math.ceil(req/f-.99-1e-9)+.99)),sale=roundCents(list*f);
+ for(let i=0;i<3&&!meets(sale,s,m);i++){list=roundCents(list+1);sale=roundCents(list*f);}
+ if(sale>MAX_SALE||!meets(sale,s,m))return null;
+ const b=solve(s,0);
+ return {list,sale,r:expenses(sale,s),breakEven:b===null?null:Math.ceil(b*100-1e-8)/100};
+}
+
+/* Storage */
+function save(s){try{const {cost,...rest}=s;localStorage.setItem(KEY,JSON.stringify(rest));}catch(e){}}
+function restore(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in DEFAULTS){if(k!=='cost'&&typeof s[k]==='number')$(k).value=s[k];}}catch(e){}}
+
+/* Reading and validation */
+const maxOf=el=>el.dataset.max!==undefined?Number(el.dataset.max):Infinity;
+const labelOf=k=>{const l=document.querySelector(`label[for="${k}"]`);return l?l.textContent.trim():k;};
+function read(){
+ const s={},bad=[];
+ for(const k in DEFAULTS){
+  const el=$(k),raw=String(el.value).trim().replace(',','.'),n=Number(raw);
+  const ok=/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&n<=maxOf(el);
+  if(el.tagName==='INPUT')el.setAttribute('aria-invalid',String(!ok&&!(k==='cost'&&raw==='')));
+  if(ok)s[k]=n;else bad.push(k);
+ }
+ return {s,bad};
+}
+function errorFor(k){
+ if(k==='cost'&&$('cost').value.trim()==='')return 'Enter the AliExpress price to see your listing price.';
+ if(k==='margin')return 'Set a target margin between 0% and 95%.';
+ const m=maxOf($(k));
+ return `“${labelOf(k)}” needs a number of 0 or more${m!==Infinity?', up to '+m:''}.`;
+}
+
+/* Split bar, built once so it animates */
+const PARTS=[['Product + delivery','#9fc2b5'],['Etsy + payout fees','#F27F62'],['Reserve + other','#6f8c86'],['Your profit','#F7F4EE']];
+const bars=PARTS.map(([,c])=>{const d=document.createElement('div');d.style.background=c;d.style.flexBasis='0%';return d;});
+const legendVals=[];
+const legendRows=PARTS.map(([n,c])=>{
+ const li=document.createElement('li'),i=document.createElement('i'),sp=document.createElement('span'),b=document.createElement('b');
+ i.style.background=c;sp.textContent=n;b.textContent='—';li.append(i,sp,b);legendVals.push(b);return li;
+});
+$('bar').append(...bars);$('legend').append(...legendRows);
+
+let currentList=null,liveTimer=0;
+const presetButtons=[...document.querySelectorAll('.preset')];
+
+function clearOut(){
+ currentList=null;
+ $('price').textContent='—';$('dockPrice').textContent='—';$('priceBox').classList.remove('long');$('badge').hidden=true;
+ ['profit','actualMargin','total','breakEven','saleAmt','totalTable','profitTable'].forEach(id=>$(id).textContent='—');
+ bars.forEach(b=>b.style.flexBasis='0%');legendVals.forEach(b=>b.textContent='—');
+ $('breakdown').replaceChildren();
+ $('priceNote').textContent='Add your costs to see a price.';
+ clearTimeout(liveTimer);$('live').textContent='';
+}
+
+function update(){
+ const {s,bad}=read(),marginOk=!bad.includes('margin');
+ presetButtons.forEach(b=>b.setAttribute('aria-pressed',String(marginOk&&Number(b.dataset.margin)===s.margin)));
+
+ const changed=SETTINGS.filter(k=>k in s&&s[k]!==DEFAULTS[k]).length;
+ $('changed').hidden=!changed;$('changed').textContent=changed+(changed===1?' change':' changes');
+ $('landed').textContent=('cost' in s&&'shipping' in s)?money(s.cost+s.shipping):'—';
+
+ const othersOk=bad.every(k=>k==='margin');
+ PRESETS.forEach(m=>{
+  const d=othersOk?priceFor({...s,margin:m}):null;
+  $('p'+m).textContent=d?money(d.list):'—';
+  $('p'+m).closest('button').disabled=othersOk&&!d;
+ });
+
+ let err=bad.length?errorFor(bad[0]):'';
+ if(bad.length&&SETTINGS.includes(bad[0]))$('feeDetails').open=true;
+ const data=err?null:priceFor(s);
+ if(!err&&!data)err='No price reaches this margin with these costs and fees. Lower the margin or review your fee settings.';
+ $('error').hidden=!err;$('error').textContent=err;
+ $('copy').disabled=$('dockCopy').disabled=!!err;$('copyStatus').textContent='';
+ if(err){clearOut();return;}
+
+ if(!project)save(s);
+ const {list,sale,r,breakEven}=data,am=r.profit/sale*100;
+ currentList=list;
+ $('price').textContent=list.toFixed(2);$('dockPrice').textContent=money(list);
+ $('priceBox').classList.toggle('long',list>=10000);
+ $('priceNote').textContent=s.discount>0?`Buyers pay ${money(sale)} after your ${pct(s.discount)} sale. Shipping included.`:'Shipping included. Rounded up to .99.';
+
+ const badge=$('badge');badge.hidden=false;
+ if(s.margin<MIN_MARGIN){badge.className='badge warn';badge.textContent=`Below the ${MIN_MARGIN}% minimum`;}
+ else{badge.className='badge ok';badge.textContent=`Protects your ${pct(s.margin)} target`;}
+
+ $('profit').textContent=money(r.profit);$('actualMargin').textContent=pct(am);
+ $('total').textContent=money(r.total);$('breakEven').textContent=money(breakEven===null?NaN:breakEven);
+ $('saleAmt').textContent=money(sale)+' sale';
+ $('totalTable').textContent=money(r.total);$('profitTable').textContent=money(r.profit);
+
+ [s.cost+s.shipping,r.platform+r.feeTax+r.payout,r.reserve+s.other,r.profit].forEach((v,i)=>{
+  const share=Math.max(0,v/sale*100);
+  bars[i].style.flexBasis=share+'%';bars[i].title=`${PARTS[i][0]}: ${money(v)}`;
+  legendVals[i].textContent=`${money(v)} · ${share.toFixed(0)}%`;
+ });
+
+ const rows=[
+  ['AliExpress product price',s.cost],['Shipping and import duties',s.shipping],
+  [`Etsy transaction fee (${s.transaction}%)`,r.trans],
+  [`Etsy payment processing (${s.processing}% + ${money(s.processingFixed)})`,r.processing],
+  ['Etsy listing fee',r.listing],['Offsite Ads fee',r.offsite],['Currency conversion',r.fx],
+  ['Other percentage fees',r.regulatory],['Tax on Etsy fees',r.feeTax],
+  ['Payoneer payout allowance',r.payout],['Refund and replacement reserve',r.reserve],['Other costs per order',s.other]
+ ].filter(([,v],i)=>i<2||v>=0.005);
+ $('breakdown').replaceChildren(...rows.map(([n,v])=>{
+  const tr=document.createElement('tr');
+  [n,money(v),(v/sale*100).toFixed(1)+'%'].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.append(td);});
+  return tr;
+ }));
+
+ clearTimeout(liveTimer);
+ liveTimer=setTimeout(()=>{$('live').textContent=`Listing price ${money(list)}, profit ${money(r.profit)}, margin ${pct(am)}`;},700);
+}
+
+/* Copy */
+async function copyPrice(){
+ if(currentList===null)return;
+ const val=currentList.toFixed(2);let ok=false;
+ try{await navigator.clipboard.writeText(val);ok=true;}
+ catch(e){const t=document.createElement('textarea');t.value=val;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy');}catch(_){}t.remove();}
+ $('copyStatus').textContent=ok?`Copied $${val}. Paste it into your Etsy listing.`:'Couldn’t copy. Select the price and copy it.';
+ if(ok){
+  const b=$('copy'),d=$('dockCopy');b.classList.add('done');b.textContent='Copied ✓';d.textContent='Copied ✓';
+  setTimeout(()=>{b.classList.remove('done');b.textContent='Copy listing price';d.textContent='Copy price';},1600);
+ }
+}
+
+/* Events */
+restore();
+const project=window.parent!==window&&!new URLSearchParams(location.search).has('standalone');
+if(project){
+ document.querySelector('header')?.setAttribute('hidden','');document.querySelector('nav')?.setAttribute('hidden','');
+ $('projectBar').hidden=false;$('projectName').textContent='Product pricing';$('backProject').hidden=true;$('saveProject').textContent='Save calculation to product';
+ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent)return;if(e.data?.type==='z4-pricing-input'){for(const [k,v] of Object.entries(e.data.inputs||{}))if(k in DEFAULTS&&v!=null)$(k).value=v;update();}});
+ $('saveProject').onclick=()=>{const {s,bad}=read(),d=bad.length?null:priceFor(s);if(!d){$('copyStatus').textContent='Enter valid costs and settings first.';return;}window.parent.postMessage({type:'z4-pricing-output',value:{inputs:s,list_price:d.list,sale_price:d.sale,profit:d.r.profit,margin:d.r.profit/d.sale*100}},location.origin);};
+ window.parent.postMessage({type:'z4-pricing-ready'},location.origin);
+}
+Object.keys(DEFAULTS).forEach(k=>$(k).addEventListener('input',update));
+['cost','shipping','margin','discount'].forEach(k=>$(k).addEventListener('focus',e=>e.target.select()));
+presetButtons.forEach(b=>b.addEventListener('click',()=>{$('margin').value=b.dataset.margin;update();}));
+$('new').addEventListener('click',()=>{$('cost').value='';$('cost').focus();update();});
+$('copy').addEventListener('click',copyPrice);$('dockCopy').addEventListener('click',copyPrice);
+
+let resetTimer=0;
+$('reset').addEventListener('click',()=>{
+ const b=$('reset');
+ const disarm=()=>{resetTimer=0;b.classList.remove('armed');b.textContent='Restore defaults';};
+ if(!resetTimer){b.classList.add('armed');b.textContent='Click again to reset';resetTimer=setTimeout(disarm,3000);return;}
+ clearTimeout(resetTimer);disarm();
+ Object.entries(DEFAULTS).forEach(([k,v])=>$(k).value=k==='processingFixed'||k==='listing'||k==='other'?v.toFixed(2):v);
+ update();
+});
+
+const printable=[$('feeDetails'),$('breakdownDetails')];let wasOpen=[];
+addEventListener('beforeprint',()=>{wasOpen=printable.map(d=>d.open);printable.forEach(d=>d.open=true);});
+addEventListener('afterprint',()=>printable.forEach((d,i)=>d.open=wasOpen[i]));
+$('print').addEventListener('click',()=>window.print());
+
+/* Mobile price dock */
+const mobile=matchMedia('(max-width:880px)');let resultVisible=true;
+function syncDock(){
+ const on=mobile.matches&&!resultVisible,dock=$('dock');
+ if(!on&&dock.contains(document.activeElement))$('copy').focus({preventScroll:true});
+ document.body.classList.toggle('dock-on',on);dock.inert=!on;dock.setAttribute('aria-hidden',String(!on));
+}
+if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{resultVisible=e.isIntersecting;syncDock();},{threshold:0}).observe($('result'));
+mobile.addEventListener('change',syncDock);
+
+update();
+
+
+</script>
+</body>
+</html>
